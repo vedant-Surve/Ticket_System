@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1036072923090",
+    "project_id": "support-ticket-system-99b23",
+    "storage_bucket": "support-ticket-system-99b23.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1036072923090:android:553089f39cfb3f2148620b",
+        "android_client_info": {
+          "package_name": "com.example.support_ticket_frontend"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDQEzW6MrjZMBVZxHNGEuGqN6T3Og_MXB0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

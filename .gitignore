@@ -1,0 +1,25 @@
+# Node.js
+node_modules/
+.env
+*.log
+npm-debug.log*
+
+# Firebase credentials
+serviceAccountKey.json
+serviceAccountKey.json.json
+
+# Flutter
+.dart_tool/
+.packages
+.pub-cache/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
