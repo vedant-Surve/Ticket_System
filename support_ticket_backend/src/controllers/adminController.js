@@ -574,11 +574,122 @@ const activateSupportAgent = async (req, res) => {
 };
 
 
+const getEndUserDetails = async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    if (!userId) {
+      return res.status(400).json({
+        success: false,
+        message: 'User ID is required',
+      });
+    }
+
+    // Fetch user profile.
+    const userSnapshot = await db
+      .collection('users')
+      .doc(userId)
+      .get();
+
+    if (!userSnapshot.exists) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    const userData = userSnapshot.data();
+
+    if (userData.role !== 'end_user') {
+      return res.status(400).json({
+        success: false,
+        message: 'Selected account is not an end user',
+      });
+    }
+
+    // Fetch tickets created by this user.
+    const ticketsSnapshot = await db
+      .collection('tickets')
+      .where('createdBy', '==', userId)
+      .get();
+
+    const tickets = ticketsSnapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+
+    // Sort newest tickets first.
+    tickets.sort((a, b) => {
+      const getTime = (date) => {
+        if (!date) return 0;
+        if (typeof date.toMillis === 'function') {
+          return date.toMillis();
+        }
+        if (date instanceof Date) {
+          return date.getTime();
+        }
+        return 0;
+      };
+
+      return getTime(b.createdAt) - getTime(a.createdAt);
+    });
+
+    const activeStatuses = [
+      'Open',
+      'In Progress',
+      'Pending Info',
+      'Reopened',
+    ];
+
+    const statistics = {
+      totalTickets: tickets.length,
+
+      activeTickets: tickets.filter(
+        (ticket) => activeStatuses.includes(ticket.status)
+      ).length,
+
+      resolvedTickets: tickets.filter(
+        (ticket) => ticket.status === 'Resolved'
+      ).length,
+
+      closedTickets: tickets.filter(
+        (ticket) => ticket.status === 'Closed'
+      ).length,
+    };
+
+    return res.status(200).json({
+      success: true,
+
+      user: {
+        uid: userSnapshot.id,
+        name: userData.name || '',
+        email: userData.email || '',
+        role: userData.role,
+        createdAt: userData.createdAt || null,
+      },
+
+      statistics,
+      tickets,
+    });
+
+  } catch (error) {
+    console.error('Get end user details error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch end user details',
+    });
+  }
+};
+
+
+
 module.exports = {
   createSupportAgent,
   deleteSupportAgent,
   getSupportAgents,
   getDashboardAnalytics,
   getAllUsers,
+  getEndUserDetails,
   activateSupportAgent,
 };

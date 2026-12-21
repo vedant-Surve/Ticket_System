@@ -491,6 +491,43 @@ class ApiService {
     throw Exception(data['message'] ?? 'Failed to fetch end users');
   }
 
+  // Get individual End User details, ticket history and statistics.
+  Future<Map<String, dynamic>> getEndUserDetails({
+    required String userId,
+  }) async {
+    final user = _auth.currentUser;
+
+    if (user == null) {
+      throw Exception('User is not logged in');
+    }
+
+    final idToken = await user.getIdToken();
+
+    if (idToken == null) {
+      throw Exception('Unable to obtain Firebase ID token');
+    }
+
+    final response = await http.get(
+      Uri.parse(
+        '$baseUrl/api/admin/users/${Uri.encodeComponent(userId)}',
+      ),
+      headers: {
+        'Authorization': 'Bearer $idToken',
+        'Content-Type': 'application/json',
+      },
+    );
+
+    final data = jsonDecode(response.body);
+
+    if (response.statusCode == 200) {
+      return data;
+    }
+
+    throw Exception(
+      data['message'] ?? 'Failed to fetch end user details',
+    );
+  }
+
   // Reactivate a support agent.
   Future<Map<String, dynamic>> activateSupportAgent({
     required String agentId,

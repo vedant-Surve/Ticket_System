@@ -1,6 +1,8 @@
+
 import 'package:flutter/material.dart';
 
 import '../../../services/api_service.dart';
+import 'end_user_details_screen.dart';
 
 class EndUserManagementScreen extends StatefulWidget {
   const EndUserManagementScreen({super.key});
@@ -102,6 +104,28 @@ class _EndUserManagementScreenState extends State<EndUserManagementScreen> {
     }
   }
 
+  Future<void> _openUserDetails(Map<String, dynamic> user) async {
+    final uid = (user['uid'] ?? '').toString();
+
+    if (uid.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('User ID is unavailable'),
+        ),
+      );
+      return;
+    }
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EndUserDetailsScreen(
+          userId: uid,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final filteredUsers = _filteredUsers;
@@ -137,7 +161,10 @@ class _EndUserManagementScreenState extends State<EndUserManagementScreen> {
               const SizedBox(height: 12),
               const Text(
                 'Failed to load users',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 8),
               Text(_error!, textAlign: TextAlign.center),
@@ -191,7 +218,10 @@ class _EndUserManagementScreenState extends State<EndUserManagementScreen> {
             children: [
               const Text(
                 'Registered Users',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               Text(
                 '${filteredUsers.length} users',
@@ -257,17 +287,26 @@ class _EndUserManagementScreenState extends State<EndUserManagementScreen> {
       color: Colors.white,
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+      ),
       child: ListTile(
         contentPadding: const EdgeInsets.all(14),
+        onTap: () => _openUserDetails(user),
         leading: CircleAvatar(
           backgroundColor: const Color(0xFFE9EDFF),
           child: Text(
             name.isNotEmpty ? name[0].toUpperCase() : '?',
-            style: const TextStyle(color: primary, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              color: primary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
-        title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(
+          name,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 5),
           child: Column(
@@ -277,17 +316,27 @@ class _EndUserManagementScreenState extends State<EndUserManagementScreen> {
               const SizedBox(height: 5),
               Text(
                 'Registered: ${_formatDate(user['createdAt'])}',
-                style: const TextStyle(fontSize: 11, color: Colors.grey),
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: Colors.grey,
+                ),
               ),
               const SizedBox(height: 3),
               Text(
                 'UID: $uid',
-                style: const TextStyle(fontSize: 10, color: Colors.grey),
+                style: const TextStyle(
+                  fontSize: 10,
+                  color: Colors.grey,
+                ),
               ),
             ],
           ),
         ),
-        isThreeLine: true,
+        trailing: const Icon(
+          Icons.arrow_forward_ios,
+          size: 16,
+          color: Colors.grey,
+        ),
       ),
     );
   }
@@ -301,11 +350,18 @@ class _EndUserManagementScreenState extends State<EndUserManagementScreen> {
       ),
       child: const Column(
         children: [
-          Icon(Icons.people_outline, size: 45, color: Colors.grey),
+          Icon(
+            Icons.people_outline,
+            size: 45,
+            color: Colors.grey,
+          ),
           SizedBox(height: 10),
           Text(
             'No users found',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+            ),
           ),
           SizedBox(height: 5),
           Text(

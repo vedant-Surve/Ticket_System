@@ -12,6 +12,7 @@ const {
   getDashboardAnalytics,
   getAllUsers,
   activateSupportAgent,
+  getEndUserDetails,
 } = require('../controllers/adminController');
 
 // Create a support agent
@@ -54,6 +55,15 @@ router.get(
   getAllUsers
 );
 
+// Get individual End User details, ticket history and statistics
+router.get(
+  '/users/:userId',
+  verifyToken,
+  allowRoles('admin'),
+  getEndUserDetails
+);
+
+// Activate a support agent
 router.patch(
   '/agents/:agentId/activate',
   verifyToken,
