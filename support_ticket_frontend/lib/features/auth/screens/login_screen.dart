@@ -2,6 +2,10 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import 'package:support_ticket_frontend/features/user/screens/user_dashboard.dart';
+import 'package:support_ticket_frontend/features/agent/screens/agent_dashboard.dart';
+import 'package:support_ticket_frontend/features/admin/screens/admin_dashboard.dart';
+
 import '../../../services/auth_service.dart';
 import '../../../services/api_service.dart';
 import 'register_screen.dart';
@@ -46,21 +50,27 @@ class _LoginScreenState extends State<LoginScreen> {
         password: passwordController.text,
       );
 
-      final idToken = await credential.user?.getIdToken();
+      // Step 2: Force refresh Firebase ID token
+      final idToken = await credential.user?.getIdToken(true);
 
       if (idToken == null) {
         throw Exception('Could not obtain Firebase ID token');
       }
-
-      debugPrint('Firebase login successful');
+      print(idToken);
+      debugPrint('Firebase authentication successful');
       debugPrint('Firebase UID: ${credential.user?.uid}');
 
-      // Step 2: Fetch profile from Node.js backend
+      // TEMPORARY: Print token for Postman testing
+      debugPrint('========== FIREBASE ID TOKEN ==========');
+      debugPrint(idToken);
+      debugPrint('=======================================');
+
+      // Step 3: Fetch user profile from backend
       final apiResponse = await _apiService.getCurrentUser();
 
       debugPrint('Backend response: $apiResponse');
 
-      // Step 3: Extract user profile and role
+      // Step 4: Extract user profile and role
       final user = apiResponse['user'];
 
       if (user == null || user['role'] == null) {
@@ -72,44 +82,42 @@ class _LoginScreenState extends State<LoginScreen> {
       debugPrint('Logged in user: ${user['name']}');
       debugPrint('User role: $role');
 
-      // Step 4: Navigate according to role
-      Widget destination;
+      // Step 5: Navigate according to user role
+      if (!mounted) return;
 
       switch (role) {
         case 'end_user':
-          destination = RoleDashboard(
-            name: user['name'] ?? 'User',
-            role: role,
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => UserDashboard(
+                name: user['name'] ?? 'User',
+              ),
+            ),
           );
           break;
 
         case 'support_agent':
-          destination = RoleDashboard(
-            name: user['name'] ?? 'Agent',
-            role: role,
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const AgentDashboard(),
+            ),
           );
           break;
 
         case 'admin':
-          destination = RoleDashboard(
-            name: user['name'] ?? 'Admin',
-            role: role,
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const AdminDashboard(),
+            ),
           );
           break;
 
         default:
           throw Exception('Invalid user role: $role');
       }
-
-      if (!mounted) return;
-
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => destination,
-        ),
-      );
-
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
 
@@ -129,18 +137,14 @@ class _LoginScreenState extends State<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message)),
       );
-
     } catch (e) {
       if (!mounted) return;
 
       debugPrint('Login error: $e');
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Login failed: $e'),
-        ),
+        SnackBar(content: Text('Login failed: $e')),
       );
-
     } finally {
       if (mounted) {
         setState(() {
@@ -167,7 +171,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     size: 75,
                     color: Colors.indigo,
                   ),
+
                   const SizedBox(height: 20),
+
                   const Text(
                     'Welcome Back!',
                     textAlign: TextAlign.center,
@@ -176,7 +182,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+
                   const SizedBox(height: 8),
+
                   const Text(
                     'Login to manage your support tickets',
                     textAlign: TextAlign.center,
@@ -185,12 +193,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       fontSize: 15,
                     ),
                   ),
+
                   const SizedBox(height: 40),
 
                   const Text(
                     'Email Address',
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
+
                   const SizedBox(height: 8),
 
                   TextFormField(
@@ -208,9 +218,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         return 'Please enter your email';
                       }
 
-                      if (!RegExp(
-                        r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                      ).hasMatch(value.trim())) {
+                      if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                          .hasMatch(value.trim())) {
                         return 'Enter a valid email address';
                       }
 
@@ -224,6 +233,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     'Password',
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
+
                   const SizedBox(height: 8),
 
                   TextFormField(
@@ -300,75 +310,6 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-// Temporary dashboard to verify role-based navigation.
-// We will replace this with three separate dashboards.
-
-class RoleDashboard extends StatelessWidget {
-  final String name;
-  final String role;
-
-  const RoleDashboard({
-    super.key,
-    required this.name,
-    required this.role,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Support Ticket System'),
-        automaticallyImplyLeading: false,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () async {
-              await AuthService().logout();
-
-              if (!context.mounted) return;
-
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const LoginScreen(),
-                ),
-                (route) => false,
-              );
-            },
-          ),
-        ],
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.account_circle,
-              size: 85,
-              color: Colors.indigo,
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Welcome, $name!',
-              style: const TextStyle(
-                fontSize: 25,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Your role: $role',
-              style: const TextStyle(fontSize: 18),
-            ),
-            const SizedBox(height: 20),
-            const Text('Dashboard coming next!'),
-          ],
         ),
       ),
     );
